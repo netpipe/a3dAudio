@@ -211,6 +211,7 @@ private:
 #endif
 
 #ifdef P3D_WITH_MINIMP3
+  #define MINIMP3_IMPLEMENTATION
   #include "minimp3.h"
   #include "minimp3_ex.h"
 #endif
@@ -828,21 +829,35 @@ std::shared_ptr<Sound> Engine::loadMp3(const char* path, std::string* errOut) {
     auto fail = [&](const char* m) -> std::shared_ptr<Sound> {
         err_ = m; if (errOut) *errOut = m; return nullptr;
     };
+    
     mp3dec_t dec;
+    mp3dec_init(&dec); // Ensure decoder state is initialized
+    
     mp3dec_file_info_t info;
     std::memset(&info, 0, sizeof(info));
-    if (mp3dec_load(&dec, path, &info) != 0) return fail("MP3 decode failed");
-    if (info.samples == 0 || !info.buffer) { std::free(info.buffer); return fail("empty MP3"); }
+    
+    // Pass nullptr for the optional progress callback and user data 
+    // to match the 5-argument signature in newer minimp3 versions
+    if (mp3dec_load(&dec, path, &info, nullptr, nullptr) != 0) 
+        return fail("MP3 decode failed");
+        
+    if (info.samples == 0 || !info.buffer) { 
+        std::free(info.buffer); 
+        return fail("empty MP3"); 
+    }
+    
     auto snd = std::make_shared<Sound>();
     snd->sampleRate = (int)info.hz;
     int ch = info.channels > 0 ? info.channels : 1;
     size_t frames = info.samples / ch;
     snd->samples.resize(frames);
+    
     for (size_t i = 0; i < frames; ++i) {
         double acc = 0;
         for (int c = 0; c < ch; ++c) acc += info.buffer[i * ch + c];
         snd->samples[i] = float(acc / (32768.0 * ch));
     }
+    
     std::free(info.buffer);
     return snd;
 #endif
