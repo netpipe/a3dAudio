@@ -45,6 +45,8 @@
 //   * MIDI synth is GM-lite: a handful of subtractive archetypes + drums,
 //     no wavetable/soundfonts, no sustain-pedal or aftertouch handling.
 //
+
+//clang++ -std=c++17 -O2 -DP3D_AUDIO_DEMO main.cpp -o a3demo     -framework AudioUnit -framework CoreAudio -DP3D_AUDIO_IMPLEMENTATION
 #pragma once
 
 #include <atomic>
